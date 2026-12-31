@@ -1371,5 +1371,37 @@
       }
     });
   </script>
+  <script>
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn || btn.textContent.trim().toLowerCase() !== "ask") return;
+
+  const input = document.querySelector("input, textarea");
+  if (!input) return;
+
+  const text = input.value.trim().toLowerCase();
+  const replies = {
+    "hi": "Hello! Kya padhna hai — topic, formula, ya doubt poochho.",
+    "hii": "Hello! Kya padhna hai — topic, formula, ya doubt poochho.",
+    "hello": "Hello! Kya padhna hai — topic, formula, ya doubt poochho.",
+    "ok": "Theek hai. Ab apna sawal ya chapter ka naam likho.",
+    "okay": "Theek hai. Ab apna sawal ya chapter ka naam likho.",
+    "hmm": "Haan, bolo — kya doubt hai?",
+    "thanks": "Koi baat nahi! Agla sawal poochho."
+  };
+
+  if (replies[text]) {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+
+    const box = document.querySelector("#chatBox, .chat-messages, [class*='chat'], main") || document.body;
+    const msg = document.createElement("div");
+    msg.style.cssText = "margin:8px 0;padding:10px 12px;border-radius:10px;background:#1e293b;color:#f8fafc;";
+    msg.innerHTML = "<strong>AI Teacher</strong><br>" + replies[text];
+    box.appendChild(msg);
+    input.value = "";
+  }
+}, true);
+</script>
 </body>
 </html>
