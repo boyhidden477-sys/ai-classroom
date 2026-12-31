@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Classroom Pro - Smart Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+    .wave-bar {
+      width: 4px;
+      border-radius: 9999px;
+      background: currentColor;
+      transition: height 0.15s ease;
+      height: 6px;
+    }
+    .speaking .wave-bar {
+      animation: wavePulse 0.9s infinite ease-in-out;
+    }
+    .speaking .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .speaking .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .speaking .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    @keyframes wavePulse {
+      0%, 100% { height: 6px; }
+      50% { height: 22px; }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col pb-20 md:pb-4" data-theme="dark">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center font-bold text-slate-950">
+          AI
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">AI Classroom Pro</h1>
+          <p class="text-xs text-slate-400">Smart Studio • Voice Teacher • Textbook Reader</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="hidden md:flex flex-wrap items-center gap-2">
+        <button onclick="switchTab('class')" id="tab-class" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-500 text-white">Class</button>
+        <button onclick="switchTab('classes')" id="tab-classes" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Classes</button>
+        <button onclick="switchTab('books')" id="tab-books" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Books</button>
+        <button onclick="switchTab('notebook')" id="tab-notebook" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Notebook</button>
+        <button onclick="switchTab('roughpad')" id="tab-roughpad" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Rough Pad</button>
+      </nav>
+
+      <!-- Board, Class, Theme, XP -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <select id="boardSelect" onchange="saveState()" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100">
+          <option value="JKBOSE">JKBOSE</option>
+          <option value="NCERT">NCERT</option>
+          <option value="CBSE">CBSE</option>
+        </select>
+        <select id="classSelect" onchange="onClassChange()" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100">
+          <option value="6th">6th</option>
+          <option value="7th">7th</option>
+          <option value="8th">8th</option>
+          <option value="9th">9th</option>
+          <option value="10th">10th</option>
+          <option value="11th">11th</option>
+          <option value="12th">12th</option>
+        </select>
+        <select id="themeSelect" onchange="applyTheme(this.value)" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-100">
+          <option value="dark">Dark Studio</option>
+          <option value="emerald">Midnight Emerald</option>
+          <option value="daylight">Daylight Board</option>
+        </select>
+        <span id="xpBadge" class="px-3 py-2 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">XP 0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-4">
+    <!-- Toast / Status Banner -->
+    <div id="toastBanner" class="hidden rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium bg-indigo-500/20 border border-indigo-400/40 text-indigo-100"></div>
+
+    <!-- CLASS TAB -->
+    <section id="view-class" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left Studio Controls -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-semibold text-sm">Teacher Voice Studio</h2>
+            <div id="waveIndicator" class="flex items-end gap-1 h-6 text-cyan-400">
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Teacher Voice</label>
+              <select id="voiceGenderSelect" onchange="saveState()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs">
+                <option value="female">Female Teacher</option>
+                <option value="male">Male Teacher</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Persona</label>
+              <select id="personaSelect" onchange="saveState()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs">
+                <option value="mentor">Friendly Mentor</option>
+                <option value="coach">Exam Coach</option>
+                <option value="story">Storyteller</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>Voice Speed</span>
+              <span id="voiceSpeedLabel">0.95x</span>
+            </div>
+            <input id="voiceSpeedSlider" type="range" min="0.7" max="1.3" step="0.05" value="0.95" oninput="updateVoiceSpeed(this.value)" class="w-full accent-indigo-500" />
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="testVoice()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950">Test Voice</button>
+            <button onclick="togglePauseSpeech()" id="pauseVoiceBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">Pause</button>
+            <button onclick="stopSpeech()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Stop</button>
+            <button onclick="toggleAutoVoice()" id="autoVoiceBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Auto Voice: ON</button>
+            <button onclick="openFlashcardsModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Flashcards</button>
+            <button onclick="openMiniTestModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30">Mini Test</button>
+            <button onclick="openQuestionsModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Questions</button>
+            <button onclick="openDppModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">DPP</button>
+            <button onclick="openDiagramModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">Diagram</button>
+            <button onclick="openAnimationModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-pink-500/20 text-pink-300 border border-pink-500/30">Animation</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span id="speechStatus">Ready • Studio AI + Natural Voice</span>
+            <select id="voiceEngineSelect" onchange="saveState()" class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-slate-200">
+              <option value="studio">Studio AI (Best)</option>
+              <option value="device">Device Natural</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Focus Timer Card -->
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-semibold text-sm">Focus Timer (Pomodoro)</h3>
+            <span id="focusTimerLabel" class="font-mono text-sm font-bold text-cyan-300">25:00</span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="toggleFocusTimer()" id="focusBtn" class="flex-1 min-h-[40px] rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white">Start Focus</button>
+            <button onclick="resetFocusTimer()" class="min-h-[40px] px-3 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Blackboard & Chat -->
+      <div class="lg:col-span-8 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 id="boardTitle" class="font-bold text-base">Smart Blackboard</h2>
+            <p id="boardSubtitle" class="text-xs text-slate-400">Ask any chapter, formula, or exercise question in Hinglish.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openQuestionsModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Questions</button>
+            <button onclick="openDppModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">DPP</button>
+            <button onclick="openDiagramModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">Diagram</button>
+            <button onclick="openAnimationModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-pink-500/20 text-pink-300 border border-pink-500/30">Animation</button>
+            <button onclick="speakCurrentLesson()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white">Suno</button>
+            <button onclick="saveBoardToNotebook()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Save Note</button>
+            <button onclick="openDoubtsModal()" id="bookmarkBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Saved Doubts (0)</button>
+            <button onclick="clearBoard()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">Clear</button>
+          </div>
+        </div>
+
+        <div id="chatLog" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-4 text-sm leading-relaxed">
+            <div class="text-xs font-semibold text-cyan-400 mb-1">AI Teacher</div>
+            <div class="whitespace-pre-line">Hello beta! Kaise ho sab? Aaj hum 6th se 12th tak Maths, Science, aur English step-by-step padhenge.</div>
+          </div>
+        </div>
+
+        <form onsubmit="handleAskSubmit(event)" class="flex gap-2 pt-2 border-t border-slate-800">
+          <input id="askInput" type="text" placeholder="Apna doubt ya topic poochho..." class="flex-1 min-h-[44px] px-4 rounded-xl bg-slate-950 border border-slate-700 text-sm focus:outline-none focus:border-indigo-500" />
+          <button type="submit" class="min-h-[44px] px-5 rounded-xl text-sm font-semibold bg-indigo-500 hover:bg-indigo-400 text-white">Ask</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- CLASSES TAB -->
+    <section id="view-classes" class="hidden space-y-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold">Classes & Subject Rooms</h2>
+          <p class="text-sm text-slate-400">Board, Class, aur Subject select karke seedha Blackboard lecture start karo.</p>
+        </div>
+      </div>
+      <div id="classesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- BOOKS TAB -->
+    <section id="view-books" class="hidden space-y-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="booksHeading" class="text-xl font-bold">JKBOSE Class 8th — Books & Syllabus</h2>
+          <p class="text-sm text-slate-400">Real textbook chapters ke saath Read Book + Pencil/Highlighter mark tool.</p>
+        </div>
+      </div>
+      <div id="booksGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- NOTEBOOK TAB -->
+    <section id="view-notebook" class="hidden space-y-4">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold">My Study Notebook</h2>
+          <button onclick="toggleNoteComposer()" class="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white">+ Add Note</button>
+        </div>
+        <div id="noteComposer" class="hidden rounded-xl bg-slate-950 border border-slate-700 p-3 space-y-2">
+          <textarea id="noteComposerInput" rows="3" placeholder="Apna formula, definition ya revision note likho..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+          <div class="flex justify-end gap-2">
+            <button onclick="toggleNoteComposer(false)" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800">Cancel</button>
+            <button onclick="saveComposedNote()" class="min-h-[40px] px-4 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950">Save Note</button>
+          </div>
+        </div>
+        <div id="notesList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ROUGH PAD TAB -->
+    <section id="view-roughpad" class="hidden space-y-3">
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-base">Rough Pad</h2>
+          <div class="flex gap-2">
+            <button onclick="setRoughEraser(false)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500 text-white">Pen</button>
+            <button onclick="setRoughEraser(true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Eraser</button>
+            <button onclick="clearRoughPad()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-300">Clear</button>
+          </div>
+        </div>
+        <canvas id="roughCanvas" class="w-full h-96 rounded-xl bg-slate-950 border border-slate-800 touch-none"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- READ BOOK MODAL WITH PENCIL & HIGHLIGHTER -->
+  <div id="bookReaderModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur p-3 sm:p-6 flex items-center justify-center">
+    <div class="w-full max-w-4xl max-h-[92vh] rounded-2xl bg-slate-900 border border-slate-700 flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 id="readerBookTitle" class="font-bold text-sm sm:text-base">Textbook Reader</h3>
+          <p id="readerChapterLabel" class="text-xs text-slate-400">Chapter • Page 1</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="toggleReaderPencil()" id="readerPencilBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white">Pencil: OFF</button>
+          <button onclick="toggleReaderEraser()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white">Eraser</button>
+          <button onclick="clearReaderMarks()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/20 text-rose-300">Clear Marks</button>
+          <button onclick="listenReaderPage()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500 text-white">Listen Page</button>
+          <button onclick="closeBookReader()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Close</button>
+        </div>
+      </div>
+      <div class="relative flex-1 overflow-y-auto p-5 sm:p-7 bg-slate-950/60">
+        <div id="readerPageText" class="whitespace-pre-line text-sm sm:text-base leading-8 text-slate-100 select-none"></div>
+        <canvas id="readerCanvas" class="absolute inset-0 w-full h-full pointer-events-none touch-none"></canvas>
+      </div>
+      <div class="px-4 py-3 border-t border-slate-800 flex items-center justify-between gap-2">
+        <button onclick="changeReaderPage(-1)" class="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Prev Page</button>
+        <span id="readerPageIndicator" class="text-xs text-slate-400">Page 1 of 1</span>
+        <div class="flex items-center gap-2">
+          <button onclick="saveReaderPageToNotebook()" class="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950 hover:bg-emerald-400">Save Page</button>
+          <button onclick="changeReaderPage(1)" class="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white">Next Page</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flashcards & Mini Test Modal -->
+  <div id="studyToolModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur p-4 flex items-center justify-center">
+    <div class="w-full max-w-xl rounded-2xl bg-slate-900 border border-slate-700 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="studyToolTitle" class="font-bold text-base">Study Tool</h3>
+        <button onclick="closeStudyToolModal()" class="px-3 py-1 rounded-lg text-xs bg-slate-800">Close</button>
+      </div>
+      <div id="studyToolBody" class="space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur border-t border-slate-800 safe-bottom px-2 pt-2">
+    <div class="grid grid-cols-6 gap-1 text-[10px] font-semibold">
+      <button onclick="switchTab('class')" id="m-tab-class" class="min-h-[44px] rounded-xl bg-indigo-500 text-white">Class</button>
+      <button onclick="switchTab('classes')" id="m-tab-classes" class="min-h-[44px] rounded-xl bg-slate-900 text-slate-200">Rooms</button>
+      <button onclick="switchTab('books')" id="m-tab-books" class="min-h-[44px] rounded-xl bg-slate-900 text-slate-200">Books</button>
+      <button onclick="switchTab('notebook')" id="m-tab-notebook" class="min-h-[44px] rounded-xl bg-slate-900 text-slate-200">Notes</button>
+      <button onclick="switchTab('roughpad')" id="m-tab-roughpad" class="min-h-[44px] rounded-xl bg-slate-900 text-slate-200">Pad</button>
+      <button onclick="stopSpeech()" class="min-h-[44px] rounded-xl bg-rose-500/20 text-rose-300">Stop</button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "ai_classroom_pro_state_v2";
+    const READER_MARKS_KEY = "ai_classroom_reader_marks_v2";
+
+    const BOOKS_DATA = [
+      {
+        title: "Mathematics Textbook",
+        subject: "Maths",
+        chapters: [
+          {
+            name: "Ch 1: Rational Numbers",
+            pages: [
+              "Chapter 1: Rational Numbers\n\nDefinition: A number that can be expressed in the form p/q where p and q are integers and q ≠ 0.\n\nProperties:\n1. Closure: Closed under addition, subtraction, multiplication.\n2. Commutativity: a + b = b + a and a × b = b × a.\n3. Additive Identity: a + 0 = a; Multiplicative Identity: a × 1 = a.",
+              "Worked Example & Exercise 1.1\n\nAdditive Inverse of a/b is -a/b such that (a/b) + (-a/b) = 0.\nMultiplicative Inverse of a/b is b/a such that (a/b) × (b/a) = 1.\n\nExample: Find (2/5) × (-3/7) - (1/6) × (3/2) + (1/14) × (2/5) = -11/28."
+            ]
+          },
+          {
+            name: "Ch 2: Linear Equations in One Variable",
+            pages: [
+              "Chapter 2: Linear Equations in One Variable\n\nStandard Form: ax + b = 0 where highest power of x is 1.\nTransposition: Moving a term across '=' flips its sign (+ ↔ -, × ↔ ÷).\n\nExample: 2x - 3 = 7 → 2x = 10 → x = 5."
+            ]
+          },
+          {
+            name: "Ch 6: Squares and Square Roots",
+            pages: [
+              "Chapter 6: Squares and Square Roots\n\nSquare Number: n = m² where m is a natural number (1, 4, 9, 16, 25, 36...).\nKey Rule: Digits between n² and (n+1)² = 2n."
+            ]
+          }
+        ]
+      },
+      {
+        title: "Science Textbook",
+        subject: "Science",
+        chapters: [
+          {
+            name: "Ch 1: Crop Production & Management",
+            pages: [
+              "Chapter 1: Crop Production & Management\n\nAgricultural Practices: Preparation of soil, sowing, adding manure/fertilisers, irrigation, weeding, harvesting, storage."
+            ]
+          },
+          {
+            name: "Ch 11: Force and Pressure",
+            pages: [
+              "Chapter 11: Force and Pressure\n\nForce: A push or pull acting on an object that can change state of motion or shape.\nPressure: Force per unit area (P = F / A). SI unit is Pascal (Pa)."
+            ]
+          }
+        ]
+      },
+      {
+        title: "English Tulip Reader",
+        subject: "English",
+        chapters: [
+          {
+            name: "Ch 1: The Fair",
+            pages: [
+              "Reading Comprehension\n\nFocus on main idea, character traits, and vocabulary in context.\n\nExam Tip: Underline key nouns and verbs before writing short answers."
+            ]
+          }
+        ]
+      }
+    ];
+
+    let state = {
+      board: "JKBOSE",
+      classLevel: "8th",
+      theme: "dark",
+      voiceGender: "female",
+      voiceEngine: "studio",
+      persona: "mentor",
+      voiceSpeed: 0.95,
+      autoVoice: true,
+      xp: 0,
+      notes: [],
+      doubts: [],
+      lastTeacherText: "Hello beta! Kaise ho sab? Aaj hum JKBOSE Class 8th Maths aur Science step-by-step padhenge."
+    };
+
+    let speechSessionId = 0;
+    let audioCtx = null;
+    let currentAudioEl = null;
+    let focusSeconds = 25 * 60;
+    let focusInterval = null;
+
+    let readerState = {
+      bookTitle: "",
+      chapterName: "",
+      pages: [],
+      pageIndex: 0,
+      pencilOn: false,
+      eraser: false,
+      drawing: false
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBanner");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add("hidden"), 3000);
+    }
+
+    function saveState() {
+      try {
+        state.board = document.getElementById("boardSelect").value;
+        state.classLevel = document.getElementById("classSelect").value;
+        state.voiceGender = document.getElementById("voiceGenderSelect").value;
+        state.voiceEngine = document.getElementById("voiceEngineSelect").value;
+        state.persona = document.getElementById("personaSelect").value;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateBadges();
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+      const validClasses = ["6th", "7th", "8th", "9th", "10th", "11th", "12th"];
+      if (!validClasses.includes(state.classLevel)) state.classLevel = "8th";
+      document.getElementById("boardSelect").value = state.board;
+      document.getElementById("classSelect").value = state.classLevel;
+      document.getElementById("themeSelect").value = state.theme;
+      document.getElementById("voiceGenderSelect").value = state.voiceGender;
+      document.getElementById("voiceEngineSelect").value = state.voiceEngine || "studio";
+      document.getElementById("personaSelect").value = state.persona;
+      document.getElementById("voiceSpeedSlider").value = state.voiceSpeed;
+      updateVoiceSpeed(state.voiceSpeed);
+      updateAutoVoiceUI();
+      applyTheme(state.theme, false);
+      updateBadges();
+    }
+
+    function applyTheme(theme, persist = true) {
+      state.theme = theme;
+      document.body.setAttribute("data-theme", theme);
+      if (theme === "daylight") {
+        document.body.className = "bg-slate-100 text-slate-900 min-h-screen flex flex-col";
+      } else if (theme === "emerald") {
+        document.body.className = "bg-emerald-950 text-emerald-50 min-h-screen flex flex-col";
+      } else {
+        document.body.className = "bg-slate-950 text-slate-100 min-h-screen flex flex-col";
+      }
+      if (persist) saveState();
+    }
+
+    function updateBadges() {
+      document.getElementById("xpBadge").textContent = `XP ${state.xp}`;
+      document.getElementById("bookmarkBtn").textContent = `Saved Doubts (${state.doubts.length})`;
+      document.getElementById("booksHeading").textContent = `${state.board} Class ${state.classLevel} — Books & Syllabus`;
+      const subtitle = document.getElementById("boardSubtitle");
+      if (subtitle) {
+        subtitle.textContent = `${state.board} Class ${state.classLevel} • Ask any chapter, formula, or exercise question in Hinglish.`;
+      }
+    }
+
+    function onClassChange() {
+      saveState();
+      renderBooks();
+      renderClassesRooms();
+      showToast(`Class changed to ${state.board} ${state.classLevel}`);
+    }
+
+    function switchTab(tab) {
+      ["class", "classes", "books", "notebook", "roughpad"].forEach((t) => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (btn) {
+          btn.className = t === tab
+            ? "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-500 text-white"
+            : "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200";
+        }
+        const mBtn = document.getElementById(`m-tab-${t}`);
+        if (mBtn) {
+          mBtn.className = t === tab
+            ? "min-h-[44px] rounded-xl bg-indigo-500 text-white"
+            : "min-h-[44px] rounded-xl bg-slate-900 text-slate-200";
+        }
+      });
+      if (tab === "classes") renderClassesRooms();
+      if (tab === "books") renderBooks();
+      if (tab === "notebook") renderNotes();
+      if (tab === "roughpad") initRoughPad();
+    }
+
+    function renderClassesRooms() {
+      const grid = document.getElementById("classesGrid");
+      if (!grid) return;
+      const rooms = [
+        { subject: "Mathematics", topic: "Rational Numbers & Linear Equations", badge: "Core" },
+        { subject: "Science", topic: "Crop Production & Force/Pressure", badge: "Lab" },
+        { subject: "English", topic: "Tulip Reader & Grammar", badge: "Reading" }
+      ];
+      grid.innerHTML = rooms.map((r) => `
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col justify-between gap-3">
+          <div>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300">${r.badge}</span>
+            <h3 class="font-bold text-base mt-1">${state.board} ${state.classLevel} • ${r.subject}</h3>
+            <p class="text-xs text-slate-400 mt-1">${r.topic}</p>
+          </div>
+          <button onclick="startSubjectRoom('${r.subject}', '${r.topic}')" class="min-h-[40px] rounded-xl text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white">Enter Class</button>
+        </div>
+      `).join("");
+    }
+
+    function startSubjectRoom(subject, topic) {
+      switchTab("class");
+      const msg = `${state.board} Class ${state.classLevel} ${subject} room open ho gaya: ${topic}. Aapka pehla question kya hai?`;
+      state.lastTeacherText = msg;
+      appendMessage("AI Teacher", msg, true);
+      if (state.autoVoice) speakText(msg);
+    }
+
+    // Natural Speech Normalizer (strips decorative symbols, reads math cleanly)
+    function normalizeSpeechText(text) {
+      return String(text || "")
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/#{1,6}\s*/g, "")
+        .replace(/[-–—]{2,}/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+        .replace(/(\d+)\s*[\\/]\s*(\d+)/g, "$1 divided by $2")
+        .replace(/([a-zA-Z])\s*\/\s*([a-zA-Z])/g, "$1 over $2")
+        .replace(/²/g, " squared ")
+        .replace(/³/g, " cubed ")
+        .replace(/≠/g, " is not equal to ")
+        .replace(/≤/g, " is less than or equal to ")
+        .replace(/≥/g, " is greater than or equal to ")
+        .replace(/×/g, " multiplied by ")
+        .replace(/÷/g, " divided by ")
+        .replace(/=/g, " equals ")
+        .replace(/[•*#`~|]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function splitIntoSpeechChunks(text, maxLen = 220) {
+      const sentences = String(text || "").match(/[^.!?।]+[.!?।]?/g) || [String(text || "")];
+      const chunks = [];
+      let current = "";
+      for (const s of sentences) {
+        const part = s.trim();
+        if (!part) continue;
+        if ((current + " " + part).trim().length <= maxLen) {
+          current = (current + " " + part).trim();
+        } else {
+          if (current) chunks.push(current);
+          current = part;
+        }
+      }
+      if (current) chunks.push(current);
+      return chunks.length ? chunks : [text];
+    }
+
+    function pickNaturalVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+
+      const scoreVoice = (v) => {
+        let score = 0;
+        const name = (v.name || "").toLowerCase();
+        const lang = (v.lang || "").toLowerCase();
+        if (lang.includes("en-in") || lang.includes("hi-in")) score += 40;
+        else if (lang.startsWith("en")) score += 20;
+        if (name.includes("natural") || name.includes("neural") || name.includes("online")) score += 30;
+        if (state.voiceGender === "male") {
+          if (/male|rishi|prabhat|daniel|david|arjun|google uk english male/i.test(name)) score += 25;
+          if (/female|aria|heera|neerja|samantha|zira/i.test(name)) score -= 15;
+        } else {
+          if (/female|aria|heera|neerja|samantha|zira|google uk english female/i.test(name)) score += 25;
+          if (/male|rishi|prabhat|daniel|david/i.test(name)) score -= 15;
+        }
+        return score;
+      };
+
+      return [...voices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0] || null;
+    }
+
+    function pcm16ToWavBlob(base64Pcm, sampleRate = 24000) {
+      const binary = atob(base64Pcm);
+      const pcmLen = binary.length;
+      const buffer = new ArrayBuffer(44 + pcmLen);
+      const view = new DataView(buffer);
+      const writeStr = (off, s) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + pcmLen, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, pcmLen, true);
+      for (let i = 0; i < pcmLen; i++) view.setUint8(44 + i, binary.charCodeAt(i));
+      return new Blob([buffer], { type: "audio/wav" });
+    }
+
+    async function tryStudioTts(text, sessionId) {
+      let apiKey = "";
+      try { apiKey = (localStorage.getItem("GEMINI_API_KEY") || "").trim(); } catch (e) {}
+      if (!apiKey) return false;
+      const voiceName = state.voiceGender === "male" ? "Puck" : "Kore";
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Speak warmly like a friendly Indian school teacher: ${text}` }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+            }
+          })
+        }
+      );
+      if (!res.ok || sessionId !== speechSessionId) return false;
+      const data = await res.json();
+      const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!inline?.data || sessionId !== speechSessionId) return false;
+
+      const blob = pcm16ToWavBlob(inline.data, 24000);
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.playbackRate = state.voiceSpeed || 0.95;
+      currentAudioEl = audio;
+      setSpeakingUI(true, "Speaking • Gemini Studio TTS");
+      audio.onended = audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (currentAudioEl === audio) currentAudioEl = null;
+        if (sessionId === speechSessionId) setSpeakingUI(false, "Ready • Studio AI + Natural Voice");
+      };
+      await audio.play();
+      return true;
+    }
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function setSpeakingUI(active, label = "") {
+      const wave = document.getElementById("waveIndicator");
+      const status = document.getElementById("speechStatus");
+      if (wave) wave.classList.toggle("speaking", !!active);
+      if (status && label) status.textContent = label;
+    }
+
+    function stopSpeech() {
+      speechSessionId++;
+      try {
+        if (currentAudioEl) {
+          currentAudioEl.pause();
+          currentAudioEl.src = "";
+          currentAudioEl = null;
+        }
+      } catch (e) {}
+      try {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      } catch (e) {}
+      const pBtn = document.getElementById("pauseVoiceBtn");
+      if (pBtn) pBtn.textContent = "Pause";
+      setSpeakingUI(false, "Stopped");
+    }
+
+    function togglePauseSpeech() {
+      const pBtn = document.getElementById("pauseVoiceBtn");
+      if (currentAudioEl) {
+        if (currentAudioEl.paused) {
+          currentAudioEl.play().catch(() => {});
+          if (pBtn) pBtn.textContent = "Pause";
+          setSpeakingUI(true, "Resumed");
+        } else {
+          currentAudioEl.pause();
+          if (pBtn) pBtn.textContent = "Resume";
+          setSpeakingUI(false, "Paused");
+        }
+        return;
+      }
+      if ("speechSynthesis" in window) {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+          if (pBtn) pBtn.textContent = "Pause";
+          setSpeakingUI(true, "Resumed");
+        } else if (window.speechSynthesis.speaking) {
+          window.speechSynthesis.pause();
+          if (pBtn) pBtn.textContent = "Resume";
+          setSpeakingUI(false, "Paused");
+        }
+      }
+    }
+
+    function openFlashcardsModal() {
+      const cards = [
+        { q: "Rational Number form?", a: "p/q where p, q are integers and q ≠ 0." },
+        { q: "Pressure formula?", a: "Force / Area (SI unit: Pascal, Pa)." },
+        { q: "Additive inverse of a/b?", a: "-a/b such that (a/b) + (-a/b) = 0." }
+      ];
+      document.getElementById("studyToolTitle").textContent = "Revision Flashcards";
+      document.getElementById("studyToolBody").innerHTML = cards.map((c) => `
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5">
+          <div class="font-semibold text-cyan-300">${c.q}</div>
+          <div class="text-slate-200 mt-1">${c.a}</div>
+        </div>
+      `).join("");
+      document.getElementById("studyToolModal").classList.remove("hidden");
+    }
+
+    function openMiniTestModal() {
+      document.getElementById("studyToolTitle").textContent = "Quick Mini Test";
+      document.getElementById("studyToolBody").innerHTML = `
+        <div class="space-y-3">
+          <p class="font-medium">Q: What is the SI unit of Pressure?</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="checkQuizAnswer(true)" class="p-2.5 rounded-xl bg-slate-800 hover:bg-emerald-500/20 text-left">Pascal (Pa)</button>
+            <button onclick="checkQuizAnswer(false)" class="p-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-left">Newton (N)</button>
+          </div>
+          <p id="quizFeedback" class="text-xs text-amber-300"></p>
+        </div>
+      `;
+      document.getElementById("studyToolModal").classList.remove("hidden");
+    }
+
+    function openQuestionsModal() {
+      const prefix = `${state.board} Class ${state.classLevel}`;
+      const qs = [
+        `${prefix} Maths: Find the additive inverse of -7/11 and verify x + (-x) = 0.`,
+        `${prefix} Science: Differentiate between manure and fertiliser with two points.`,
+        `${prefix} Exam Q: Solve 3x + 5 = 20 and check your answer on LHS/RHS.`
+      ];
+      document.getElementById("studyToolTitle").textContent = "Practice Questions";
+      document.getElementById("studyToolBody").innerHTML = qs.map((q, i) => `
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 flex items-start justify-between gap-3">
+          <div class="text-slate-100">Q${i + 1}. ${escapeHtml(q)}</div>
+          <button onclick="sendQuestionToBoard(${i})" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950">Solve</button>
+        </div>
+      `).join("") + `<div class="pt-1"><button onclick="saveStudyPackToNotebook('Questions', ${JSON.stringify(qs).replace(/"/g, '&quot;')})" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Save All to Notes</button></div>`;
+      window._latestQuestionsPack = qs;
+      document.getElementById("studyToolModal").classList.remove("hidden");
+    }
+
+    function sendQuestionToBoard(idx) {
+      const q = (window._latestQuestionsPack || [])[idx];
+      if (!q) return;
+      closeStudyToolModal();
+      switchTab("class");
+      const input = document.getElementById("askInput");
+      if (input) {
+        input.value = q;
+        handleAskSubmit();
+      }
+    }
+
+    function openDppModal() {
+      const prefix = `${state.board} Class ${state.classLevel}`;
+      const dppItems = [
+        "1. [MCQ] Multiplicative identity of rational numbers is: (a) 0 (b) 1 (c) -1 (d) 2",
+        "2. [Short] Define Pressure (P = F/A) and name its SI unit.",
+        "3. [Numerical] If Force = 50 N and Area = 2 m², calculate Pressure.",
+        "4. [HOTS] Explain why school bags have broad straps."
+      ];
+      document.getElementById("studyToolTitle").textContent = `Daily Practice Problem (DPP) • ${prefix}`;
+      document.getElementById("studyToolBody").innerHTML = `
+        <div class="space-y-2.5">
+          ${dppItems.map((item) => `<div class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-slate-100">${escapeHtml(item)}</div>`).join("")}
+          <div class="flex flex-wrap gap-2 pt-2">
+            <button onclick="revealDppAnswers()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950">Show Answer Key</button>
+            <button onclick="saveDppToNotebook()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700">Save DPP to Notes</button>
+          </div>
+          <div id="dppAnswerKey" class="hidden rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 text-xs text-emerald-200 leading-relaxed">
+            Answer Key: 1) (b) 1 • 2) Force per unit area, Pascal (Pa) • 3) P = 50 / 2 = 25 Pa • 4) Broad straps increase area, reducing pressure on shoulders.
+          </div>
+        </div>
+      `;
+      document.getElementById("studyToolModal").classList.remove("hidden");
+    }
+
+    function revealDppAnswers() {
+      const box = document.getElementById("dppAnswerKey");
+      if (box) {
+        box.classList.remove("hidden");
+        state.xp += 10;
+        saveState();
+      }
+    }
+
+    function saveDppToNotebook() {
+      const text = `[DPP - ${state.board} ${state.classLevel}]\n1. Multiplicative identity = 1\n2. Pressure P = F/A (Pa)\n3. 50/2 = 25 Pa\n4. Broad straps reduce pressure.`;
+      state.notes.unshift({ id: Date.now(), text });
+      state.xp += 5;
+      saveState();
+      showToast("DPP saved to Notebook!");
+    }
+
+    function openDiagramModal() {
+      document.getElementById("studyToolTitle").textContent = "Concept Diagram • Force & Pressure";
+      document.getElementById("studyToolBody").innerHTML = `
+        <div class="space-y-3">
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 flex justify-center">
+            <svg viewBox="0 0 420 180" class="w-full max-w-md h-auto text-cyan-300">
+              <rect x="130" y="38" width="160" height="54" rx="10" fill="rgba(99,102,241,0.22)" stroke="#818cf8" stroke-width="2" />
+              <text x="210" y="70" text-anchor="middle" fill="#e2e8f0" font-size="14" font-weight="600">Object (Mass m)</text>
+              <line x1="210" y1="4" x2="210" y2="34" stroke="#38bdf8" stroke-width="3" />
+              <polygon points="204,30 216,30 210,39" fill="#38bdf8" />
+              <text x="224" y="22" fill="#38bdf8" font-size="12">Force (F)</text>
+              <rect x="40" y="92" width="340" height="14" rx="4" fill="rgba(16,185,129,0.25)" stroke="#34d399" stroke-width="2" />
+              <text x="210" y="132" text-anchor="middle" fill="#a7f3d0" font-size="13">Contact Area (A) → Pressure P = F / A</text>
+            </svg>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button onclick="speakText('Diagram explanation: Force F applied on contact area A creates pressure P equals F divided by A.')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500 text-white">Listen Diagram</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("studyToolModal").classList.remove("hidden");
+    }
+
+    function openAnimationModal() {
+      document.getElementById("studyToolTitle").textContent = "Interactive Animation • Wave & Motion";
+      document.getElementById("studyToolBody").innerHTML = `
+        <div class="space-y-3">
+          <canvas id="animCanvas" width="460" height="170" class="w-full rounded-xl bg-slate-950 border border-slate-800"></canvas>
+          <div class="flex items-center justify-between text-xs text-slate-400">
+            <span>Live sinusoidal motion / force wave demo</span>
+            <button onclick="speakText('Animation shows how periodic waves oscillate around a mean position with amplitude and frequency.')" class="px-3 py-1.5 rounded-xl font-semibold bg-pink-500 text-white">Explain</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("studyToolModal").classList.remove("hidden");
+      startConceptAnimation();
+    }
+
+    let animFrameId = null;
+    function startConceptAnimation() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const canvas = document.getElementById("animCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let t = 0;
+      const draw = () => {
+        const modal = document.getElementById("studyToolModal");
+        if (!modal || modal.classList.contains("hidden")) {
+          animFrameId = null;
+          return;
+        }
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "rgba(148,163,184,0.25)";
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height / 2);
+        ctx.lineTo(canvas.width, canvas.height / 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 0; x < canvas.width; x += 4) {
+          const y = canvas.height / 2 + Math.sin(x * 0.03 + t) * 42;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const bx = (t * 45) % canvas.width;
+        const by = canvas.height / 2 + Math.sin(bx * 0.03 + t) * 42;
+        ctx.fillStyle = "#f472b6";
+        ctx.beginPath();
+        ctx.arc(bx, by, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        t += 0.06;
+        animFrameId = requestAnimationFrame(draw);
+      };
+      draw();
+    }
+
+    function saveStudyPackToNotebook(label, items) {
+      const text = `[${label} - ${state.board} ${state.classLevel}]\n` + (items || []).join("\n");
+      state.notes.unshift({ id: Date.now(), text });
+      state.xp += 5;
+      saveState();
+      showToast(`${label} saved to Notebook!`);
+    }
+
+    function checkQuizAnswer(ok) {
+      const fb = document.getElementById("quizFeedback");
+      if (ok) {
+        state.xp += 15;
+        saveState();
+        fb.textContent = "Sahi jawab! +15 XP added.";
+      } else {
+        fb.textContent = "Try again — Force/Area ki unit Pascal hoti hai.";
+      }
+    }
+
+    function openDoubtsModal() {
+      document.getElementById("studyToolTitle").textContent = `Saved Doubts (${state.doubts.length})`;
+      document.getElementById("studyToolBody").innerHTML = state.doubts.length
+        ? state.doubts.map((d) => `<div class="rounded-xl bg-slate-950 border border-slate-800 p-3 whitespace-pre-line">${escapeHtml(d.text)}</div>`).join("")
+        : '<p class="text-slate-400">Abhi koi doubt bookmark nahi hai.</p>';
+      document.getElementById("studyToolModal").classList.remove("hidden");
+    }
+
+    function closeStudyToolModal() {
+      document.getElementById("studyToolModal").classList.add("hidden");
+    }
+
+    // Books & Reader
+    function renderBooks() {
+      const grid = document.getElementById("booksGrid");
+      grid.innerHTML = "";
+      BOOKS_DATA.forEach((book) => {
+        const card = document.createElement("div");
+        card.className = "rounded-2xl bg-slate-900/90 border border-slate-800 p-4 space-y-3";
+        card.innerHTML = `
+          <div>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">${book.subject}</span>
+            <h3 class="font-bold text-base mt-1">${book.title}</h3>
+          </div>
+          <div class="space-y-2">
+            ${book.chapters.map((ch, idx) => `
+              <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2">
+                <span class="text-xs text-slate-200">${ch.name}</span>
+                <button onclick="openBookReader('${escapeHtml(book.title)}', ${BOOKS_DATA.indexOf(book)}, ${idx})" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400">Read Book</button>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openBookReader(bookTitle, bookIdx, chIdx) {
+      const book = BOOKS_DATA[bookIdx];
+      const ch = book?.chapters?.[chIdx];
+      if (!book || !ch) return;
+
+      readerState = {
+        bookTitle: book.title,
+        chapterName: ch.name,
+        pages: ch.pages,
+        pageIndex: 0,
+        pencilOn: false,
+        eraser: false,
+        drawing: false
+      };
+      document.getElementById("bookReaderModal").classList.remove("hidden");
+      renderReaderPage();
+    }
+
+    function closeBookReader() {
+      stopSpeech();
+      document.getElementById("bookReaderModal").classList.add("hidden");
+    }
+
+    function renderReaderPage() {
+      const pageText = readerState.pages[readerState.pageIndex] || "";
+      document.getElementById("readerBookTitle").textContent = readerState.bookTitle;
+      document.getElementById("readerChapterLabel").textContent = `${readerState.chapterName} • Page ${readerState.pageIndex + 1}`;
+      document.getElementById("readerPageText").textContent = pageText;
+      document.getElementById("readerPageIndicator").textContent = `Page ${readerState.pageIndex + 1} of ${readerState.pages.length}`;
+      setupReaderCanvas();
+    }
+
+    function changeReaderPage(delta) {
+      const next = readerState.pageIndex + delta;
+      if (next < 0 || next >= readerState.pages.length) return;
+      readerState.pageIndex = next;
+      renderReaderPage();
+    }
+
+    function listenReaderPage() {
+      speakText(readerState.pages[readerState.pageIndex] || "");
+    }
+
+    function saveReaderPageToNotebook() {
+      const text = readerState.pages[readerState.pageIndex] || "";
+      if (!text) return;
+      state.notes.unshift({ id: Date.now(), text: `[${readerState.bookTitle} - ${readerState.chapterName}]\n${text}` });
+      state.xp += 5;
+      saveState();
+      showToast("Book page saved to Notebook!");
+    }
+
+    function getReaderMarkKey() {
+      return `${readerState.bookTitle}__${readerState.chapterName}__p${readerState.pageIndex}`;
+    }
+
+    function setupReaderCanvas() {
+      const canvas = document.getElementById("readerCanvas");
+      const parent = canvas.parentElement;
+      canvas.width = parent.clientWidth;
+      canvas.height = Math.max(parent.scrollHeight, parent.clientHeight);
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      try {
+        const marks = JSON.parse(localStorage.getItem(READER_MARKS_KEY) || "{}");
+        const dataUrl = marks[getReaderMarkKey()];
+        if (dataUrl) {
+          const img = new Image();
+          img.onload = () => ctx.drawImage(img, 0, 0);
+          img.src = dataUrl;
+        }
+      } catch (e) {}
+
+      canvas.onpointerdown = (e) => {
+        if (!readerState.pencilOn && !readerState.eraser) return;
+        readerState.drawing = true;
+        const rect = canvas.getBoundingClientRect();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+      };
+      canvas.onpointermove = (e) => {
+        if (!readerState.drawing) return;
+        const rect = canvas.getBoundingClientRect();
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        if (readerState.eraser) {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.lineWidth = 22;
+        } else {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+          ctx.lineWidth = 10;
+        }
+        ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+        ctx.stroke();
+      };
+      canvas.onpointerup = canvas.onpointerleave = () => {
+        if (!readerState.drawing) return;
+        readerState.drawing = false;
+        ctx.globalCompositeOperation = "source-over";
+        try {
+          const marks = JSON.parse(localStorage.getItem(READER_MARKS_KEY) || "{}");
+          marks[getReaderMarkKey()] = canvas.toDataURL();
+          localStorage.setItem(READER_MARKS_KEY, JSON.stringify(marks));
+        } catch (e) {}
+      };
+    }
+
+    function toggleReaderPencil() {
+      readerState.eraser = false;
+      readerState.pencilOn = !readerState.pencilOn;
+      const canvas = document.getElementById("readerCanvas");
+      canvas.classList.toggle("pointer-events-none", !readerState.pencilOn && !readerState.eraser);
+      const btn = document.getElementById("readerPencilBtn");
+      btn.textContent = readerState.pencilOn ? "Pencil: ON" : "Pencil: OFF";
+      btn.className = readerState.pencilOn
+        ? "px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950"
+        : "px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
+    }
+
+    function toggleReaderEraser() {
+      readerState.pencilOn = false;
+      readerState.eraser = !readerState.eraser;
+      const canvas = document.getElementById("readerCanvas");
+      canvas.classList.toggle("pointer-events-none", !readerState.pencilOn && !readerState.eraser);
+      const btn = document.getElementById("readerPencilBtn");
+      btn.textContent = "Pencil: OFF";
+      btn.className = "px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white";
+    }
+
+    function clearReaderMarks() {
+      const canvas = document.getElementById("readerCanvas");
+      canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+      try {
+        const marks = JSON.parse(localStorage.getItem(READER_MARKS_KEY) || "{}");
+        delete marks[getReaderMarkKey()];
+        localStorage.setItem(READER_MARKS_KEY, JSON.stringify(marks));
+      } catch (e) {}
+      showToast("Page marks cleared.");
+    }
+
+    function renderNotes() {
+      const list = document.getElementById("notesList");
+      if (!list) return;
+      if (!state.notes.length) {
+        list.innerHTML = '<div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4 text-xs text-slate-400">Abhi koi note save nahi hai. Upar "+ Add Note" ya "Save Note" dabao.</div>';
+        return;
+      }
+      list.innerHTML = state.notes.map((n, idx) => `
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 flex items-start justify-between gap-3">
+          <div class="text-sm whitespace-pre-line leading-relaxed">${escapeHtml(n.text)}</div>
+          <button onclick="deleteNote(${idx})" class="shrink-0 px-2.5 py-1 rounded-lg text-xs bg-rose-500/20 text-rose-300">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    function deleteNote(idx) {
+      state.notes.splice(idx, 1);
+      saveState();
+      renderNotes();
+      showToast("Note deleted.");
+    }
+
+    function toggleNoteComposer(forceState) {
+      const box = document.getElementById("noteComposer");
+      if (!box) return;
+      const show = typeof forceState === "boolean" ? forceState : box.classList.contains("hidden");
+      box.classList.toggle("hidden", !show);
+      if (show) document.getElementById("noteComposerInput")?.focus();
+    }
+
+    function saveComposedNote() {
+      const input = document.getElementById("noteComposerInput");
+      const txt = (input?.value || "").trim();
+      if (!txt) {
+        showToast("Pehle note likho.");
+        return;
+      }
+      state.notes.unshift({ id: Date.now(), text: txt });
+      state.xp += 5;
+      saveState();
+      input.value = "";
+      toggleNoteComposer(false);
+      renderNotes();
+      showToast("Note saved!");
+    }
+
+    // Rough Pad
+    let roughEraser = false;
+    function initRoughPad() {
+      const canvas = document.getElementById("roughCanvas");
+      if (!canvas || canvas._ready) return;
+      canvas._ready = true;
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+      const ctx = canvas.getContext("2d");
+      let drawing = false;
+      canvas.onpointerdown = (e) => {
+        drawing = true;
+        const r = canvas.getBoundingClientRect();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
+      };
+      canvas.onpointermove = (e) => {
+        if (!drawing) return;
+        const r = canvas.getBoundingClientRect();
+        ctx.lineCap = "round";
+        ctx.strokeStyle = roughEraser ? "#020617" : "#38bdf8";
+        ctx.lineWidth = roughEraser ? 24 : 3;
+        ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
+        ctx.stroke();
+      };
+      canvas.onpointerup = canvas.onpointerleave = () => { drawing = false; };
+    }
+    function setRoughEraser(v) { roughEraser = v; }
+    function clearRoughPad() {
+      const c = document.getElementById("roughCanvas");
+      c.getContext("2d").clearRect(0, 0, c.width, c.height);
+    }
+
+    // Missing Voice, Board & Chat Helpers
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function updateVoiceSpeed(val) {
+      state.voiceSpeed = parseFloat(val) || 0.95;
+      const lbl = document.getElementById("voiceSpeedLabel");
+      if (lbl) lbl.textContent = `${state.voiceSpeed.toFixed(2)}x`;
+      saveState();
+    }
+
+    function updateAutoVoiceUI() {
+      const btn = document.getElementById("autoVoiceBtn");
+      if (!btn) return;
+      btn.textContent = state.autoVoice ? "Auto Voice: ON" : "Auto Voice: OFF";
+      btn.className = state.autoVoice
+        ? "px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+        : "px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700";
+    }
+
+    function toggleAutoVoice() {
+      state.autoVoice = !state.autoVoice;
+      updateAutoVoiceUI();
+      saveState();
+      showToast(state.autoVoice ? "Auto Voice enabled." : "Auto Voice muted.");
+    }
+
+    function speakWithDeviceVoice(text, sessionId) {
+      if (!("speechSynthesis" in window)) {
+        setSpeakingUI(false, "Voice not supported on this device");
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const chunks = splitIntoSpeechChunks(text);
+        const preferred = pickNaturalVoice();
+        const baseRate = Math.max(0.75, Math.min(1.25, (state.voiceSpeed || 0.95) * 0.98));
+
+        const speakChunk = (idx) => {
+          if (sessionId !== speechSessionId) return;
+          if (idx >= chunks.length) {
+            const pBtn = document.getElementById("pauseVoiceBtn");
+            if (pBtn) pBtn.textContent = "Pause";
+            setSpeakingUI(false, "Ready • Studio AI + Natural Voice");
+            return;
+          }
+          const utter = new SpeechSynthesisUtterance(chunks[idx]);
+          utter.rate = baseRate;
+          utter.pitch = state.voiceGender === "male" ? 0.94 : 1.06;
+          if (preferred) utter.voice = preferred;
+
+          utter.onstart = () => {
+            if (sessionId !== speechSessionId) return;
+            setSpeakingUI(true, `Speaking (${idx + 1}/${chunks.length}) • Natural Voice`);
+          };
+          utter.onend = () => {
+            if (sessionId !== speechSessionId) return;
+            setTimeout(() => speakChunk(idx + 1), 140);
+          };
+          utter.onerror = () => {
+            if (sessionId !== speechSessionId) return;
+            speakChunk(idx + 1);
+          };
+          window.speechSynthesis.speak(utter);
+        };
+
+        speakChunk(0);
+      } catch (e) {
+        setSpeakingUI(false, "Ready");
+      }
+    }
+
+    function speakText(rawText) {
+      const cleaned = normalizeSpeechText(rawText);
+      if (!cleaned) return;
+      unlockAudio();
+      stopSpeech();
+      const sessionId = speechSessionId;
+      state.lastTeacherText = rawText;
+      saveState();
+
+      if (state.voiceEngine === "device") {
+        speakWithDeviceVoice(cleaned, sessionId);
+        return;
+      }
+
+      setSpeakingUI(true, "Speaking • Studio AI Voice");
+      tryStudioTts(cleaned.slice(0, 900), sessionId)
+        .then((usedStudio) => {
+          if (!usedStudio && sessionId === speechSessionId) {
+            speakWithDeviceVoice(cleaned, sessionId);
+          }
+        })
+        .catch(() => {
+          if (sessionId === speechSessionId) {
+            speakWithDeviceVoice(cleaned, sessionId);
+          }
+        });
+    }
+
+    function speakCurrentLesson() {
+      speakText(state.lastTeacherText || "Aaj ka topic revise karte hain.");
+    }
+
+    function testVoice() {
+      const sample = state.voiceGender === "male"
+        ? "Namaste beta! Main aapka AI teacher hoon. Voice bilkul clear aur natural aa rahi hai."
+        : "Hello beta! Main aapki AI teacher hoon. Kya aap aaj ka chapter shuru karein?";
+      speakText(sample);
+    }
+
+    function appendMessage(sender, text, isTeacher = false) {
+      const log = document.getElementById("chatLog");
+      if (!log) return;
+      const card = document.createElement("div");
+      card.className = isTeacher
+        ? "rounded-xl bg-slate-950/80 border border-slate-800 p-4 text-sm leading-relaxed"
+        : "rounded-xl bg-indigo-500/15 border border-indigo-500/30 p-3.5 text-sm leading-relaxed";
+      card.innerHTML = `
+        <div class="text-xs font-semibold ${isTeacher ? "text-cyan-400" : "text-indigo-300"} mb-1">${escapeHtml(sender)}</div>
+        <div class="whitespace-pre-line">${escapeHtml(text)}</div>
+      `;
+      log.appendChild(card);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function saveBoardToNotebook() {
+      const text = state.lastTeacherText || "";
+      if (!text.trim()) return;
+      state.notes.unshift({ id: Date.now(), text: `[Board - ${state.board} ${state.classLevel}]\n${text}` });
+      state.xp += 5;
+      saveState();
+      showToast("Board lesson saved to Notebook!");
+    }
+
+    function clearBoard() {
+      stopSpeech();
+      const log = document.getElementById("chatLog");
+      if (log) log.innerHTML = "";
+      state.lastTeacherText = "Board clear ho gaya. Naya sawal poochho!";
+      appendMessage("AI Teacher", state.lastTeacherText, true);
+      saveState();
+    }
+
+    function handleAskSubmit(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById("askInput");
+      const q = (input?.value || "").trim();
+      if (!q) return;
+      input.value = "";
+      appendMessage("You", q, false);
+
+      const reply = `${state.board} Class ${state.classLevel} ke hisaab se "${q}" ka simple explanation:\n1. Pehle given values aur formula likho.\n2. Step-by-step substitution karo.\n3. Final unit/sign check karke answer verify karo.`;
+      state.lastTeacherText = reply;
+      state.doubts.unshift({ id: Date.now(), text: `Q: ${q}\nA: ${reply}` });
+      state.xp += 10;
+      saveState();
+      appendMessage("AI Teacher", reply, true);
+      if (state.autoVoice) speakText(reply);
+    }
+
+    // Focus Timer
+    function toggleFocusTimer() {
+      const btn = document.getElementById("focusBtn");
+      if (focusInterval) {
+        clearInterval(focusInterval);
+        focusInterval = null;
+        btn.textContent = "Start Focus";
+        return;
+      }
+      btn.textContent = "Pause";
+      focusInterval = setInterval(() => {
+        if (focusSeconds > 0) focusSeconds--;
+        const m = String(Math.floor(focusSeconds / 60)).padStart(2, "0");
+        const s = String(focusSeconds % 60).padStart(2, "0");
+        document.getElementById("focusTimerLabel").textContent = `${m}:${s}`;
+      }, 1000);
+    }
+    function resetFocusTimer() {
+      clearInterval(focusInterval);
+      focusInterval = null;
+      focusSeconds = 25 * 60;
+      document.getElementById("focusTimerLabel").textContent = "25:00";
+      document.getElementById("focusBtn").textContent = "Start Focus";
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => {
+          pickNaturalVoice();
+        };
+      }
+    });
+  </script>
+</body>
+</html>
