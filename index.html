@@ -1318,7 +1318,19 @@
       appendMessage("AI Teacher", state.lastTeacherText, true);
       saveState();
     }
-
+function getCasualReply(q) {
+  const s = String(q || "").trim().toLowerCase().replace(/[.!?]+$/g, "");
+  if (/^(hi|hii|hiii|hello|hey|yo|gm|good morning|good night)$/.test(s)) {
+    return "Hello beta! Kaise ho? Aaj kaunsa topic ya doubt padhna hai?";
+  }
+  if (/^(ok|okay|k|hmm|hm|haan|han|ji|theek|thik)$/.test(s)) {
+    return "Theek hai. Ab chapter ka naam, formula, ya sawal likho.";
+  }
+  if (/^(thanks|thank you|thx|ty)$/.test(s)) {
+    return "Koi baat nahi! Agla doubt poochho.";
+  }
+  return null;
+}
     function handleAskSubmit(e) {
       if (e) e.preventDefault();
       const input = document.getElementById("askInput");
@@ -1326,7 +1338,14 @@
       if (!q) return;
       input.value = "";
       appendMessage("You", q, false);
-
+const casual = getCasualReply(q);
+  if (casual) {
+    state.lastTeacherText = casual;
+    appendMessage("AI Teacher", casual, true);
+    saveState();
+    if (state.autoVoice) speakText(casual);
+    return;
+  }
       const reply = `${state.board} Class ${state.classLevel} ke hisaab se "${q}" ka simple explanation:\n1. Pehle given values aur formula likho.\n2. Step-by-step substitution karo.\n3. Final unit/sign check karke answer verify karo.`;
       state.lastTeacherText = reply;
       state.doubts.unshift({ id: Date.now(), text: `Q: ${q}\nA: ${reply}` });
